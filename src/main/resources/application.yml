@@ -1,0 +1,66 @@
+# =============================================================================
+# RikkeiPay Assistant - Cau hinh Tracing & Phong thu chong nghe
+# Session 11 - Exercise 01
+# =============================================================================
+spring:
+  application:
+    name: rikkeipay-assistant
+
+  ai:
+    openai:
+      # Dat bien moi truong OPENAI_API_KEY khi chay that.
+      # Placeholder de ung dung van khoi dong khi khog co key.
+      api-key: ${OPENAI_API_KEY:sk-demo-placeholder-not-real}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.7
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0   # Lay mau 100% trong moi truong dev/kiem thu
+
+  # ---------------------------------------------------------------------------
+  # GHI CHU QUAN TRONG:
+  # Chung ta KHONG dung cau hinh mac dinh management.otlp.tracing.* cua Boot
+  # cho phan export, vi Boot chi tao BatchSpanProcessor voi tham so mac dinh.
+  # De phong thu chong nghe (drop span khi hang doi day) can kiem soat truc
+  # tiep 4 tham so BSP => khai bao Bean rieng, doc cau hinh tu nhom
+  # "rikkeipay.observability" ben duoi (xem OtelTracingConfig.java).
+  # ---------------------------------------------------------------------------
+
+# =============================================================================
+# CAU HINH OTEL EXPORTER -> LANGFUSE  (doc boi RikkeiPayTracingProperties)
+# =============================================================================
+rikkeipay:
+  observability:
+
+    # Ten service xuat hien tren Langfuse UI
+    service-name: rikkeipay-assistant
+
+    otlp:
+      # OTLP HTTP endpoint chuan cua Langfuse
+      endpoint: ${LANGFUSE_OTLP_ENDPOINT:http://localhost:3000/api/public/otel/v1/traces}
+      # Header Authorization: Basic <base64(publicKey:secretKey)>
+      # base64("pk-lf-rikkeipay-demo:sk-lf-rikkeipay-demo-secret")
+      auth-header: Basic ${LANGFUSE_BASIC_AUTH:cGstbGYtcmlra2VpcGF5LWRlbW86c2stbGYtcmlra2VpcGF5LWRlbW8tc2VjcmV0}
+      connect-timeout: 10s
+
+    # ---- Tham so Batch Span Processor an toan (NON-BLOCKING + DROP ON FULL) ----
+    batch-span-processor:
+      max-queue-size: 2048        # Kich thuoc hang doi RAM (so span toi da giu trong bo nho)
+      schedule-delay: 5s          # Chu ky day batch: moi 5s xuat mot dot
+      max-export-batch-size: 512  # So span toi da trong moi dot export (<= max-queue-size)
+      export-timeout: 30s         # Neu export qua 30s coi nhu that bai, huy request

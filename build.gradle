@@ -1,0 +1,58 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.16'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'org.example'
+version = '0.0.1-SNAPSHOT'
+description = 'RikkeiPay Assistant - Session 11 Exercise 01: Langfuse Tracing Infrastructure'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    // Spring AI BOM - line 1.1.x tuong thich Spring Boot 3.5.x
+    springAiVersion = '1.1.8'
+}
+
+dependencies {
+    // ===== Web + Actuator (de bai yeu cau) =====
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // ===== Spring AI OpenAI starter =====
+    // Ten artifact chuan hien tai cua de bai "spring-ai-openai-spring-boot-starter"
+    // da duoc doi thanh "spring-ai-starter-model-openai" tu Spring AI 1.0 GA.
+    implementation platform("org.springframework.ai:spring-ai-bom:${springAiVersion}")
+    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+
+    // ===== Distributed Tracing: Micrometer bridge sang OpenTelemetry SDK =====
+    implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+
+    // ===== OTLP exporter: day trace qua HTTP/Protobuf toi Langfuse =====
+    implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
+
+    // ===== Langfuse Java SDK (prompt management / ingestion API) =====
+    implementation 'com.langfuse:langfuse-java:0.3.0'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
